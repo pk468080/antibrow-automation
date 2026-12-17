@@ -19,10 +19,10 @@ from playwright.sync_api import Page, TimeoutError as PlaywrightTimeoutError
 
 # ---- Type your Google search query here ----
 # Used when no query is passed from the dashboard or --query.
-SEARCH_QUERY_DEFAULT = "suomitoday com"
+SEARCH_QUERY_DEFAULT = "rooleissa .fi"
 
 # ---- Timing ----
-TOTAL_SECONDS = 90          # the whole task must finish inside this
+TOTAL_SECONDS = 120          # the whole task must finish inside this
 SCROLL_STEPS_MAX = 6        # wheel steps per scroll-down
 SCROLL_STEP_PIXELS = 500    # pixels per wheel step
 SCROLL_STEP_PAUSE_MS = 500  # pause between wheel steps

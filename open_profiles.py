@@ -1,17 +1,21 @@
-"""Open profiles ONE AT A TIME and run the task in recording.py (your original file).
 
-For each profile in profiles.json: launch with its proxy, open Google, run
-recording.run_task(page), close, then move to the next. Progress is saved in
-progress.json so a re-run resumes where it stopped.
-
-    python open_profiles.py --query "suomitoday com"
-    python open_profiles.py --query "..." --profile profile-007
-    python open_profiles.py --query "..." --start 21 --limit 10
-    python open_profiles.py --reset          # forget progress, start over
-    python open_profiles.py --delay 3        # seconds between profiles
-
-SEARCH_QUERY can also come from the environment (the dashboard sets it).
 """
+Open AntiBrow profiles ONE AT A TIME.
+
+- Loads profiles.json
+- Uses saved HTTP proxy configuration
+- Runs recording.run_task(page)
+- Closes browser after each profile
+- Saves completed profiles in progress.json
+
+Examples:
+    python open_profiles.py --query "suomitoday com"
+    python open_profiles.py --profile android-001 --query "example"
+    python open_profiles.py --start 21 --limit 10
+    python open_profiles.py --delay 3
+    python open_profiles.py --reset
+"""
+
 import argparse
 import json
 import os
@@ -19,123 +23,223 @@ import sys
 import time
 from pathlib import Path
 
+from antibrow import (
+    launch,
+    LicenseError,
+    ConcurrencyLimitError,
+)
+
 try:
     from dotenv import load_dotenv
-    load_dotenv()  # reads ANTIBROW_API_KEY from .env in this folder
+    load_dotenv()
 except ImportError:
     pass
 
-from antibrow import launch, LicenseError, ConcurrencyLimitError
+import recording
 
-import recording  # your original recording.py (sync Playwright, run_task(page))
 
 PROGRESS = Path("progress.json")
 
 
 def load_progress():
-    return set(json.loads(PROGRESS.read_text())) if PROGRESS.exists() else set()
+    if not PROGRESS.exists():
+        return set()
+
+    return set(json.loads(PROGRESS.read_text()))
 
 
 def save_progress(done):
-    PROGRESS.write_text(json.dumps(sorted(done), indent=2))
+    temporary = PROGRESS.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(sorted(done), indent=2))
+    temporary.replace(PROGRESS)
 
 
-def run_one(p, args):
+def validate_proxy(proxy):
+    """
+    Do not silently convert SOCKS5 to HTTP.
+    Reject old proxy entries so the user can update them explicitly.
+    """
+
+    if not isinstance(proxy, str) or not proxy.strip():
+        raise ValueError("Missing proxy configuration")
+
+    if proxy.startswith("socks5://"):
+        raise ValueError(
+            "This profile still has a SOCKS5 proxy. "
+            "Update its proxy mapping to the confirmed HTTP endpoint."
+        )
+
+    return proxy
+
+
+def run_one(profile, args):
     browser = None
+
     try:
+        proxy_url = validate_proxy(profile["proxy"])
+
+        print(f"Launching {profile['name']}...", flush=True)
+
         browser = launch(
-            profile=p["name"],
-            proxy=p["proxy"],
+            profile=profile["name"],
+            proxy=proxy_url,
+            proxy_auth="native",
             headless=args.headless,
             geoip=args.geoip,
-            # macOS ignores headless, so in "invisible" mode at least open the
-            # window behind your other apps instead of in front.
             focus_window=not args.headless,
         )
-        page = browser.new_page()
 
-        # recording.py expects the Google page to be open already
-        # (a fresh antibrow page is blank), so open it here.
-       # page.goto("https://www.google.com/", wait_until="domcontentloaded", timeout=60000)
+        page = (
+            browser.pages[0]
+            if browser.pages
+            else browser.new_page()
+        )
+
+        print("Running recording task...", flush=True)
 
         recording.run_task(page)
+
+        print(f"[{profile['name']}] Task completed.", flush=True)
+
         return True
+
     except LicenseError:
         raise SystemExit(
-            "\nNo Antibrow license/API key found. Run:\n"
-            "  python -m antibrow login\n"
-            "or put ANTIBROW_API_KEY=<your key> in .env"
+            "AntiBrow license missing. Run: python -m antibrow login"
         )
+
     except ConcurrencyLimitError:
         raise SystemExit(
-            "\nConcurrent-browser limit reached. Close other Antibrow windows "
-            "(free plan = 1 at a time)."
+            "Concurrent-browser limit reached. "
+            "Close other AntiBrow windows before continuing."
         )
-    except Exception as e:
-        print(f"[{p['name']}] FAILED: {type(e).__name__}: {e}")
+
+    except Exception as exc:
+        print(
+            f"[{profile['name']}] FAILED: "
+            f"{type(exc).__name__}: {exc}",
+            flush=True,
+        )
         return False
+
     finally:
         if browser is not None:
             try:
                 browser.close()
-            except Exception:
-                pass
+                print("Browser closed.", flush=True)
+            except Exception as exc:
+                print(f"Browser cleanup warning: {exc}", flush=True)
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--profiles", default="profiles.json")
-    ap.add_argument("--query", help="search query (or set SEARCH_QUERY)")
-    ap.add_argument("--profile", help="run only this profile name")
-    ap.add_argument("--start", type=int, default=1, help="1-based index to start from")
-    ap.add_argument("--limit", type=int, default=0, help="max profiles to run (0 = all)")
-    ap.add_argument("--delay", type=float, default=2.0)
-    ap.add_argument("--show", action="store_true",
-                    help="show the browser window (default is invisible/headless)")
-    ap.add_argument("--geoip", action="store_true")
-    ap.add_argument("--reset", action="store_true")
-    args = ap.parse_args()
-    args.headless = not args.show  # invisible by default
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("--profiles", default="profiles.json")
+    parser.add_argument("--query")
+    parser.add_argument("--profile")
+    parser.add_argument("--start", type=int, default=1)
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--delay", type=float, default=2.0)
+    parser.add_argument("--show", action="store_true")
+    parser.add_argument("--geoip", action="store_true")
+    parser.add_argument("--reset", action="store_true")
+
+    args = parser.parse_args()
+
+    if args.start < 1:
+        raise SystemExit("--start must be at least 1.")
+
+    if args.limit < 0 or args.delay < 0:
+        raise SystemExit("--limit and --delay cannot be negative.")
+
+    args.headless = not args.show
 
     if args.query:
         os.environ["SEARCH_QUERY"] = args.query
-    query = os.environ.get("SEARCH_QUERY", "").strip() or recording.SEARCH_QUERY_DEFAULT.strip()
+
+    query = (
+        os.environ.get("SEARCH_QUERY", "").strip()
+        or getattr(recording, "SEARCH_QUERY_DEFAULT", "").strip()
+    )
+
     if not query:
-        raise SystemExit("No search query. Set SEARCH_QUERY_DEFAULT in recording.py or use --query.")
+        raise SystemExit(
+            "No search query. Use --query or set SEARCH_QUERY."
+        )
+
     print(f"Search query: {query}", flush=True)
 
-    profiles = json.loads(Path(args.profiles).read_text())
+    # recording.run_task can read this environment variable.
+    os.environ["SEARCH_QUERY"] = query
+
+    profile_file = Path(args.profiles)
+
+    if not profile_file.exists():
+        raise SystemExit(f"Profile file not found: {profile_file}")
+
+    profiles = json.loads(profile_file.read_text())
+
+    if not isinstance(profiles, list):
+        raise SystemExit("profiles.json must contain a JSON list.")
+
     if args.reset and PROGRESS.exists():
         PROGRESS.unlink()
+        print("Progress reset.", flush=True)
+
     done = load_progress()
 
     if args.profile:
-        queue = [p for p in profiles if p["name"] == args.profile]
+        queue = [
+            p for p in profiles
+            if p.get("name") == args.profile
+        ]
+
         if not queue:
-            raise SystemExit(f"No profile named {args.profile}")
+            raise SystemExit(f"Profile not found: {args.profile}")
+
     else:
-        queue = [p for p in profiles[args.start - 1:] if p["name"] not in done]
+        queue = [
+            p for p in profiles[args.start - 1:]
+            if p.get("name") not in done
+        ]
+
     if args.limit:
         queue = queue[:args.limit]
 
-    print(f"{len(queue)} profiles to run (one at a time)", flush=True)
-    ok = fail = 0
-    for n, p in enumerate(queue, start=1):
-        print(f"\n--- {n}/{len(queue)}: {p['name']} ---", flush=True)
-        if run_one(p, args):
-            ok += 1
-            done.add(p["name"])
+    print(
+        f"{len(queue)} profiles queued. "
+        "Execution mode: one browser at a time.",
+        flush=True,
+    )
+
+    successful = 0
+    failed = 0
+
+    for number, profile in enumerate(queue, start=1):
+        print(
+            f"\n--- {number}/{len(queue)}: {profile['name']} ---",
+            flush=True,
+        )
+
+        if run_one(profile, args):
+            successful += 1
+            done.add(profile["name"])
             save_progress(done)
         else:
-            fail += 1
-        time.sleep(args.delay)
+            failed += 1
 
-    print(f"\nFinished. ok={ok} failed={fail}", flush=True)
+        if number < len(queue):
+            time.sleep(args.delay)
+
+    print("\nExecution finished.")
+    print(f"Successful: {successful}")
+    print(f"Failed: {failed}")
+    print(f"Completed profiles saved: {len(done)}")
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("\nStopped. Progress saved.")
+        print("\nStopped. Previously completed progress is preserved.")
         sys.exit(1)

@@ -1,0 +1,13 @@
+antibrow==1.2.1
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cryptography==51.0.1
+greenlet==3.5.6
+idna==3.22
+playwright==1.66.0
+pycparser==3.12
+PySocks==1.7.1
+python-dotenv==1.2.4
+requests==2.34.2
+urllib3==2.8.0
