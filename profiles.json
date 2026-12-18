@@ -1,66 +1,6 @@
 [
   {
-    "name": "android-001",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "desktop-001",
-    "device_type": "desktop",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-002",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "desktop-002",
-    "device_type": "desktop",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-003",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-004",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "desktop-003",
-    "device_type": "desktop",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-005",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "desktop-004",
-    "device_type": "desktop",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-006",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-007",
-    "device_type": "android",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "desktop-005",
-    "device_type": "desktop",
-    "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
-  },
-  {
-    "name": "android-008",
+    "name": "batch-132fe75a-android-001",
     "device_type": "android",
     "proxy": "http://pkg-private2-country-fi:u4fpur9tv78k9m0e@quality.proxywing.com:8888"
   }

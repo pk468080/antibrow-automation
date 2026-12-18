@@ -1,0 +1,4 @@
+Python compile: passed
+JavaScript syntax: passed (node --check)
+Offline integration (mock runner and local HTTP API): passed
+Actual AntiBrow, proxy connectivity and remote deployment: not tested

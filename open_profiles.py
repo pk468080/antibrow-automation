@@ -55,19 +55,17 @@ def save_progress(done):
 
 
 def validate_proxy(proxy):
-    """
-    Do not silently convert SOCKS5 to HTTP.
-    Reject old proxy entries so the user can update them explicitly.
-    """
+    """Validate HTTP, HTTPS and SOCKS5 proxies."""
 
     if not isinstance(proxy, str) or not proxy.strip():
         raise ValueError("Missing proxy configuration")
 
-    if proxy.startswith("socks5://"):
-        raise ValueError(
-            "This profile still has a SOCKS5 proxy. "
-            "Update its proxy mapping to the confirmed HTTP endpoint."
-        )
+    proxy = proxy.strip()
+
+    if not proxy.startswith(
+        ("http://", "https://", "socks5://")
+    ):
+        raise ValueError("Unsupported proxy protocol")
 
     return proxy
 
